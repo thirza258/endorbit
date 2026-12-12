@@ -154,12 +154,12 @@ idempotent and safe to run again.
 
 ---
 
-## Docker deployment — public port **9000**
+## Docker deployment — public port **9010**
 
 Endorbit deliberately exposes a non-standard port. The default mapping is:
 
 ```
-host 9000  →  container 8731
+host 9010  →  container 8731
 ```
 
 No port 80 or 8080 is used. Change the public host port with `ENDORBIT_PORT`
@@ -183,7 +183,7 @@ docker compose up -d --build
 Then open:
 
 ```
-http://localhost:9000
+http://localhost:9010
 ```
 
 What Compose starts:
@@ -232,7 +232,7 @@ gunicorn endorbit.wsgi:application --bind 0.0.0.0:8731
 | `CORS_ALLOWED_ORIGINS` | Credentialed API origins for split frontend |
 | `CSRF_TRUSTED_ORIGINS` | Trusted origins for Django admin CSRF |
 | `SITE_BASE_URL` | Canonical public URL used in sitemap and robots.txt |
-| `ENDORBIT_PORT` | Host port published by Compose (default 9000) |
+| `ENDORBIT_PORT` | Host port published by Compose (default 9010) |
 | `SEED_DEMO` | Seed the demo marketplace on container start |
 | `DEEPSEEK_API_KEY` / `OPENAI_API_KEY` | Optional AI prose only |
 | `CANCELLATION_WINDOW_HOURS` | Buyer cancellation window (default 24) |

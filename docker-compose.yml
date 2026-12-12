@@ -31,7 +31,7 @@ services:
     # Non-standard host port on purpose (not 80/8080). Change ENDORBIT_PORT if
     # you need a different public port; the container keeps listening on 8731.
     ports:
-      - "${ENDORBIT_PORT:-9000}:8731"
+      - "${ENDORBIT_PORT:-9010}:8731"
     environment:
       PORT: "8731"
       DEBUG: ${DEBUG:-false}
