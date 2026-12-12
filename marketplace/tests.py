@@ -190,6 +190,8 @@ class SitemapTests(APITestCase):
         self.assertIn(
             f"<loc>https://endorbit.example/sellers/{self.seller.id}</loc>", body
         )
+        self.assertIn("<loc>https://endorbit.example/privacy</loc>", body)
+        self.assertIn("<loc>https://endorbit.example/terms</loc>", body)
 
     def test_robots_points_to_sitemap_and_blocks_private_paths(self):
         response = self.client.get("/robots.txt")

@@ -24,6 +24,8 @@ import AdminDashboardPage from "./pages/AdminDashboardPage";
 import AiAssistantPage from "./pages/AiAssistantPage";
 import AboutPage from "./pages/AboutPage";
 import SimulationPolicyPage from "./pages/SimulationPolicyPage";
+import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
+import TermsPage from "./pages/TermsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 export default function App() {
@@ -58,6 +60,8 @@ export default function App() {
         <Route path="ai" element={<AiAssistantPage />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="simulation-policy" element={<SimulationPolicyPage />} />
+        <Route path="privacy" element={<PrivacyPolicyPage />} />
+        <Route path="terms" element={<TermsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

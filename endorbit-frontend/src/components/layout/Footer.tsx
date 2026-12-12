@@ -69,13 +69,29 @@ export function Footer() {
             ["Notifications", "/notifications"],
             ["Sign in", "/login"],
             ["Register", "/register"],
+            ["Privacy Policy", "/privacy"],
+            ["Terms of Service", "/terms"],
           ]} />
         </div>
 
-        <div className="mt-10 flex flex-col gap-3 border-t border-ink-100 pt-6 text-[11px] text-ink-400 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Endorbit. A demonstration marketplace. No real money moves.</p>
-          <div className="flex flex-wrap items-center gap-4">
+        <div className="mt-10 flex flex-col gap-3 border-t border-ink-100 pt-6 text-[11px] leading-relaxed text-ink-400 sm:flex-row sm:items-start sm:justify-between">
+          <p className="max-w-2xl">
+            © {new Date().getFullYear()} Endorbit. A demonstration marketplace. No real money moves.
+            {" "}This project is under{" "}
+            <a
+              href="https://nevatal.id"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-brand-600 underline decoration-brand-200 underline-offset-2 hover:text-brand-700"
+            >
+              nevatal.id
+            </a>{" "}
+            for educational purposes.
+          </p>
+          <div className="flex flex-wrap items-center gap-4 sm:justify-end">
             <Link to="/about" className="hover:text-ink-700">About</Link>
+            <Link to="/privacy" className="hover:text-ink-700">Privacy Policy</Link>
+            <Link to="/terms" className="hover:text-ink-700">Terms of Service</Link>
             <Link to="/simulation-policy" className="hover:text-ink-700">Simulation policy</Link>
             <span className="inline-flex items-center gap-1"><Sparkles className="h-3 w-3" /> Crafted for the community</span>
           </div>

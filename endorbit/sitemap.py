@@ -47,6 +47,8 @@ def sitemap(request):
     add("/ai", changefreq="weekly", priority="0.6")
     add("/about", changefreq="monthly", priority="0.4")
     add("/simulation-policy", changefreq="monthly", priority="0.3")
+    add("/privacy", changefreq="yearly", priority="0.3")
+    add("/terms", changefreq="yearly", priority="0.3")
 
     for category in Category.objects.filter(is_active=True).order_by("sort_order", "name"):
         add(f"/category/{category.slug}", changefreq="weekly", priority="0.8")
