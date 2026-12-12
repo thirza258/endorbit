@@ -1,9 +1,63 @@
+name: endorbit
+
 services:
-  web:
-    build: .
-    container_name: endorbit
-    ports:
-      - "8000:8000"
-    env_file:
-      - .env
+  db:
+    image: postgres:16-alpine
+    container_name: endorbit-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-endorbit}
+      POSTGRES_USER: ${POSTGRES_USER:-endorbit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-endorbit_local_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-endorbit} -d ${POSTGRES_DB:-endorbit}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: endorbit-redis
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: endorbit-web
+    # Non-standard host port on purpose (not 80/8080). Change ENDORBIT_PORT if
+    # you need a different public port; the container keeps listening on 8731.
+    ports:
+      - "${ENDORBIT_PORT:-9000}:8731"
+    environment:
+      PORT: "8731"
+      DEBUG: ${DEBUG:-false}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-endorbit-change-this-before-public-deploy}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-*}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-endorbit}:${POSTGRES_PASSWORD:-endorbit_local_password}@db:5432/${POSTGRES_DB:-endorbit}
+      REDIS_URL: redis://redis:6379/1
+      # Set COOKIE_SECURE=true and SECURE_SSL_REDIRECT=true when serving over HTTPS.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SECURE_SSL_REDIRECT: ${SECURE_SSL_REDIRECT:-false}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8731,http://127.0.0.1:8731}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8731,http://127.0.0.1:8731}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-3}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - media_data:/app/media
+      - static_data:/app/staticfiles
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  media_data:
+  static_data:

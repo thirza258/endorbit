@@ -1,38 +1,55 @@
-"""
-URL configuration for endorbit project.
+"""URL configuration for Endorbit."""
 
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
 import os
+
 from django.conf import settings
 from django.contrib import admin
-from django.http import HttpResponse
-from django.urls import path, include, re_path
-from aihandler.views import GetAllProduct
+from django.http import Http404, HttpResponse, JsonResponse
+from django.urls import include, path, re_path
+from django.views.static import serve as serve_media
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+
+from .sitemap import robots, sitemap
+
+admin.site.site_header = "Endorbit Administration"
+admin.site.site_title = "Endorbit Admin"
+admin.site.index_title = "Marketplace moderation and operations"
 
 
 def serve_spa(request, path=None):
     index_path = os.path.join(settings.BASE_DIR, "frontend-dist", "index.html")
-    with open(index_path) as f:
-        return HttpResponse(f.read(), content_type="text/html")
+    if os.path.exists(index_path):
+        with open(index_path, "r", encoding="utf-8") as handle:
+            return HttpResponse(handle.read(), content_type="text/html")
+    if path and "." in path:
+        raise Http404("Asset not found.")
+    return JsonResponse(
+        {
+            "name": "Endorbit API",
+            "version": "2.0.0",
+            "detail": (
+                "The API is running. Start the React dev server with "
+                "`cd endorbit-frontend && npm run dev`, or build the frontend "
+                "into frontend-dist for Django to serve it."
+            ),
+            "docs": "/docs/",
+            "simulation": True,
+        }
+    )
 
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("api/v1/", include("aihandler.urls"), name="api-v1"),
-    path("", view=GetAllProduct.as_view(), name="index"),
+    path("api/v1/", include("accounts.urls")),
+    path("api/v1/", include("marketplace.urls")),
+    path("api/v1/", include("carts.urls")),
+    path("api/v1/", include("orders.urls")),
+    path("api/v1/", include("reviews.urls")),
+    path("api/v1/", include("wishlist.urls")),
+    path("api/v1/", include("notifications.urls")),
+    path("api/v1/", include("moderation.urls")),
+    path("api/v1/", include("analytics.urls")),
+    path("api/v1/", include("recommendations.urls")),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path(
         "docs/",
@@ -41,6 +58,26 @@ urlpatterns = [
         ),
         name="swagger-ui",
     ),
-    # Catch-all: serve React SPA for client-side routing
-    re_path(r"^(?!api/|admin/|schema/|docs/).*$", serve_spa),
+]
+
+# User-uploaded product images. A standalone Docker deployment needs these
+# served by Django; for higher-traffic production use Nginx or S3-compatible
+# object storage and point MEDIA_URL at it.
+urlpatterns += [
+    path("sitemap.xml", sitemap, name="sitemap"),
+    path("robots.txt", robots, name="robots"),
+    re_path(
+        r"^media/(?P<path>.*)$",
+        serve_media,
+        {"document_root": settings.MEDIA_ROOT},
+        name="media",
+    ),
+]
+
+urlpatterns += [
+    re_path(
+        r"^(?!api/|admin/|schema/|docs/|static/|media/|sitemap\.xml|robots\.txt).*$",
+        serve_spa,
+        name="spa",
+    ),
 ]

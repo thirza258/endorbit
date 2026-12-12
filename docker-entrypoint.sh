@@ -1,14 +1,24 @@
-#!/bin/bash
-set -e
+#!/bin/sh
+set -eu
 
-echo "==> Collecting static files..."
+PORT="${PORT:-8731}"
+
+echo "==> Endorbit simulation server starting on port ${PORT}"
+echo "==> Collecting static files"
 python manage.py collectstatic --noinput
 
-echo "==> Running database migrations..."
-python manage.py migrate
+echo "==> Applying database migrations"
+python manage.py migrate --noinput
 
-echo "==> Importing research data..."
-python manage.py import_research
+if [ "${SEED_DEMO:-true}" = "true" ]; then
+  echo "==> Seeding demo marketplace (idempotent)"
+  python manage.py seed_demo
+fi
 
-echo "==> Starting Gunicorn..."
-exec gunicorn endorbit.wsgi --bind 0.0.0.0:8000 --workers 2 --timeout 120
+echo "==> Starting Gunicorn"
+exec gunicorn endorbit.wsgi:application \
+  --bind "0.0.0.0:${PORT}" \
+  --workers "${WEB_CONCURRENCY:-3}" \
+  --timeout 120 \
+  --access-logfile - \
+  --error-logfile -

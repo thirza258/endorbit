@@ -14,3 +14,7 @@ venv
 *.egg-info
 Dockerfile
 .dockerignore
+media
+staticfiles
+frontend-dist
+data_preprocessing.ipynb

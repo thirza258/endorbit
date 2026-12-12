@@ -173,5 +173,9 @@ cython_debug/
 # PyPI configuration file
 .pypirc
 
-#Unused dataset
-flipkart_com-ecommerce_sample.csv
+
+media/
+
+staticfiles/
+
+frontend-dist/
