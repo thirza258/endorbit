@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import re
 from decimal import Decimal
 
@@ -10,6 +11,20 @@ from django.db.models import Q
 
 from marketplace.models import Category, Product
 from marketplace.services import public_products, recommended_for_actor
+
+DEFAULT_OPENROUTER_FREE_MODELS = (
+    "openrouter/free",
+    "google/gemma-4-31b-it:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "cohere/north-mini-code:free",
+    "liquid/lfm-3-1.7b:free",
+    "inclusionai/ling-3.2-flash:free",
+    "dots-studio/dots-3-note-preview:free",
+)
 
 STOPWORDS = {
     "i",
@@ -262,7 +277,11 @@ def recommend(actor, query: str, limit: int = 8):
     }
     answer = _rule_answer(query, top, filters)
     assistant = "rules"
-    if top and (os.getenv("DEEPSEEK_API_KEY") or os.getenv("OPENAI_API_KEY")):
+    if top and (
+        os.getenv("OPENROUTER_API_KEY")
+        or os.getenv("DEEPSEEK_API_KEY")
+        or os.getenv("OPENAI_API_KEY")
+    ):
         llm_answer = _llm_answer(query, top)
         if llm_answer:
             answer = llm_answer
@@ -300,20 +319,9 @@ def _rule_answer(query, results, filters):
 
 def _llm_answer(query, results):
     """Optional one-paragraph summary. The LLM never picks, prices or invents items."""
+    openrouter_key = os.getenv("OPENROUTER_API_KEY", "").strip()
     deepseek_key = os.getenv("DEEPSEEK_API_KEY")
     openai_key = os.getenv("OPENAI_API_KEY")
-    if deepseek_key:
-        base_url = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com").rstrip("/")
-        if not base_url.endswith("/v1"):
-            base_url = base_url + "/v1"
-        api_key = deepseek_key
-        model = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
-    elif openai_key:
-        base_url = "https://api.openai.com/v1"
-        api_key = openai_key
-        model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-    else:
-        return None
 
     catalogue = [
         {
@@ -333,6 +341,22 @@ def _llm_answer(query, results):
         "never claim real payment or delivery, and make clear this is a simulation. "
         "Do not use markdown."
     )
+
+    if openrouter_key:
+        return _openrouter_llm_answer(openrouter_key, prompt)
+    if deepseek_key:
+        base_url = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com").rstrip("/")
+        if not base_url.endswith("/v1"):
+            base_url = base_url + "/v1"
+        api_key = deepseek_key
+        model = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
+    elif openai_key:
+        base_url = "https://api.openai.com/v1"
+        api_key = openai_key
+        model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+    else:
+        return None
+
     try:
         response = requests.post(
             f"{base_url}/chat/completions",
@@ -353,3 +377,58 @@ def _llm_answer(query, results):
         return content[:1200] or None
     except Exception:  # noqa: BLE001
         return None
+
+
+def _openrouter_llm_answer(api_key, prompt):
+    """Try a shuffled free-model pool; listing data remains the source of truth."""
+    base_url = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1").rstrip("/")
+    shuffle = os.getenv("OPENROUTER_SHUFFLE_FREE_MODELS", "true").strip().lower() in {
+        "1", "true", "yes", "on"
+    }
+    preferred = os.getenv("OPENROUTER_MODEL", "").strip()
+    if shuffle:
+        configured_pool = os.getenv("OPENROUTER_FREE_MODELS", "").strip()
+        pool = (
+            [model.strip() for model in configured_pool.split(",") if model.strip()]
+            if configured_pool
+            else list(DEFAULT_OPENROUTER_FREE_MODELS)
+        )
+        pool = [model for model in pool if model == "openrouter/free" or model.endswith(":free")]
+        if not pool:
+            pool = ["openrouter/free"]
+        random.shuffle(pool)
+        models = pool
+    else:
+        models = [preferred or "openrouter/free"]
+
+    try:
+        attempts = max(1, int(os.getenv("OPENROUTER_MAX_MODEL_ATTEMPTS", "3")))
+    except ValueError:
+        attempts = 3
+
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "HTTP-Referer": os.getenv("SITE_BASE_URL", "https://endorbit.nevatal.id"),
+        "X-Title": "Endorbit Marketplace",
+    }
+    for model in models[:attempts]:
+        try:
+            response = requests.post(
+                f"{base_url}/chat/completions",
+                headers=headers,
+                json={
+                    "model": model,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.4,
+                    "max_tokens": 220,
+                },
+                timeout=8,
+            )
+            response.raise_for_status()
+            content = response.json()["choices"][0]["message"]["content"].strip()
+            if content:
+                return content[:1200]
+        except Exception:  # noqa: BLE001
+            continue
+    return None

@@ -66,7 +66,9 @@ def ai_recommend(request):
 @api_view(["GET"])
 def ai_status(request):
     provider = "rules"
-    if os.getenv("DEEPSEEK_API_KEY"):
+    if os.getenv("OPENROUTER_API_KEY"):
+        provider = "openrouter"
+    elif os.getenv("DEEPSEEK_API_KEY"):
         provider = "deepseek"
     elif os.getenv("OPENAI_API_KEY"):
         provider = "openai"

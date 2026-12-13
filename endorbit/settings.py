@@ -266,7 +266,11 @@ ENDORBIT = {
     "CART_MAX_DISTINCT_ITEMS": 25,
     "REVIEWS_PER_HOUR": 20,
     "REPORTS_PER_HOUR": 10,
-    "AI_LLM_ENABLED": bool(os.getenv("DEEPSEEK_API_KEY") or os.getenv("OPENAI_API_KEY")),
+    "AI_LLM_ENABLED": bool(
+        os.getenv("OPENROUTER_API_KEY")
+        or os.getenv("DEEPSEEK_API_KEY")
+        or os.getenv("OPENAI_API_KEY")
+    ),
     "SIMULATION_NOTICE": (
         "This is a simulated purchase. No real payment has been made and no "
         "physical shipment will occur."

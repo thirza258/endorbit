@@ -234,7 +234,13 @@ gunicorn endorbit.wsgi:application --bind 0.0.0.0:8731
 | `SITE_BASE_URL` | Canonical public URL used in sitemap and robots.txt |
 | `ENDORBIT_PORT` | Host port published by Compose (default 9010) |
 | `SEED_DEMO` | Seed the demo marketplace on container start |
-| `DEEPSEEK_API_KEY` / `OPENAI_API_KEY` | Optional AI prose only |
+| `OPENROUTER_API_KEY` | Optional OpenRouter key for recommendation prose |
+| `OPENROUTER_BASE_URL` | OpenRouter API base URL (default `https://openrouter.ai/api/v1`) |
+| `OPENROUTER_MODEL` | Fixed model when free-model shuffling is disabled |
+| `OPENROUTER_SHUFFLE_FREE_MODELS` | Shuffle free models per request (default `true`) |
+| `OPENROUTER_MAX_MODEL_ATTEMPTS` | Free models tried before falling back to rule-based prose (default `3`) |
+| `OPENROUTER_FREE_MODELS` | Optional comma-separated free model pool override |
+| `DEEPSEEK_API_KEY` / `OPENAI_API_KEY` | Legacy fallback when OpenRouter is not configured |
 | `CANCELLATION_WINDOW_HOURS` | Buyer cancellation window (default 24) |
 | `GUEST_*` | Guest listing/checkout limits |
 | `PRODUCT_IMAGE_MAX_BYTES` | Upload size limit (default 5 MB) |
